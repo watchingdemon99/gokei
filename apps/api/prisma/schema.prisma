@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum DietPreference {
+  VEGETARIAN
+  NON_VEGETARIAN
+}
+
+enum MealType {
+  LUNCH
+  DINNER
+}
+
+enum NotificationType {
+  SPECIAL_INGREDIENT
+  LOW_STOCK
+  EXPIRY
+  SHOPPING_REMINDER
+  INFO
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  password     String
+  role         Role           @default(USER)
+  household    Household?
+  refreshTokens RefreshToken[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Household {
+  id              String           @id @default(uuid())
+  userId          String           @unique
+  householdSize   Int
+  dietPreference  DietPreference   @default(VEGETARIAN)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventory       Inventory[]
+  mealPlans       MealPlan[]
+  shoppingLists   ShoppingList[]
+  notifications   Notification[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Ingredient {
+  id          String      @id @default(uuid())
+  name        String      @unique
+  category    String
+  isSpecial   Boolean     @default(false)
+  inventory   Inventory[]
+  mealItems   MealIngredient[]
+  createdAt   DateTime    @default(now())
+}
+
+model Inventory {
+  id            String      @id @default(uuid())
+  householdId   String
+  ingredientId  String
+  quantity      Float
+  unit          String      @default("g")
+  expiryDate    DateTime?
+  household     Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  ingredient    Ingredient  @relation(fields: [ingredientId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([householdId, ingredientId, expiryDate])
+}
+
+model Meal {
+  id          String           @id @default(uuid())
+  name        String
+  type        MealType
+  cuisine     String
+  isVegetarian Boolean         @default(true)
+  ingredients MealIngredient[]
+  lunchPlans  MealPlan[]       @relation("LunchMeal")
+  dinnerPlans MealPlan[]       @relation("DinnerMeal")
+  createdAt   DateTime         @default(now())
+}
+
+model MealIngredient {
+  id           String      @id @default(uuid())
+  mealId       String
+  ingredientId String
+  quantity     Float
+  unit         String
+  meal         Meal        @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient  @relation(fields: [ingredientId], references: [id])
+}
+
+model MealPlan {
+  id            String     @id @default(uuid())
+  householdId   String
+  date          DateTime
+  lunchMealId   String?
+  dinnerMealId  String?
+  aiPayload     Json?
+  household     Household  @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  lunchMeal     Meal?      @relation("LunchMeal", fields: [lunchMealId], references: [id])
+  dinnerMeal    Meal?      @relation("DinnerMeal", fields: [dinnerMealId], references: [id])
+  createdAt     DateTime   @default(now())
+
+  @@unique([householdId, date])
+}
+
+model ShoppingList {
+  id          String             @id @default(uuid())
+  householdId String
+  household   Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  items       ShoppingListItem[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model ShoppingListItem {
+  id             String       @id @default(uuid())
+  shoppingListId String
+  ingredientName String
+  quantity       Float
+  unit           String
+  category       String?
+  isSpecial      Boolean      @default(false)
+  purchased      Boolean      @default(false)
+  shoppingList   ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  householdId String
+  type        NotificationType
+  message     String
+  readAt      DateTime?
+  household   Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+}

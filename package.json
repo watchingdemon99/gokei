@@ -1,0 +1,26 @@
+{
+  "name": "smart-indian-meal-planner",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Production-ready full stack Smart Indian Meal Planner monorepo.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace @smart-meals/api\" \"npm run dev --workspace @smart-meals/web\"",
+    "build": "npm run build --workspace @smart-meals/shared && npm run build --workspace @smart-meals/api && npm run build --workspace @smart-meals/web",
+    "test": "npm run test --workspace @smart-meals/shared --if-present && npm run test --workspace @smart-meals/api --if-present && npm run test --workspace @smart-meals/web --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "db:migrate": "npm run db:migrate --workspace @smart-meals/api",
+    "db:seed": "npm run db:seed --workspace @smart-meals/api"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prettier": "^3.3.3"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}
